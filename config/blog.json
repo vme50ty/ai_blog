@@ -1,0 +1,10 @@
+{
+  "github": {
+    "enabled": false,
+    "owner": "",
+    "repo": "",
+    "branch": "main",
+    "docs_path": "docs",
+    "token": ""
+  }
+}

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Northwind Blog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="site-header">
+      <div>
+        <p class="eyebrow">Northwind Blog</p>
+        <h1>个人博客工作台</h1>
+      </div>
+      <nav class="tabs" aria-label="页面导航">
+        <button class="tab is-active" data-tab="profile" type="button">1. 个人介绍</button>
+        <button class="tab" data-tab="writer" type="button">2. 博客书写</button>
+        <button class="tab" data-tab="list" type="button">3. 博客列表</button>
+        <button class="tab" data-tab="detail" type="button">4. 博客详情</button>
+      </nav>
+    </header>
+
+    <main class="panels">
+      <section class="panel is-active" data-panel="profile">
+        <div class="panel__header">
+          <div>
+            <p class="eyebrow">Profile</p>
+            <h2>欢迎来到我的博客</h2>
+          </div>
+          <p class="panel__lead">这里可以修改姓名、自我介绍和头像。GitHub 仓库配置只在后端配置文件中维护。</p>
+        </div>
+
+        <div class="profile-layout">
+          <article class="hero-card">
+            <div class="hero-card__avatar-wrap">
+              <img id="profileAvatarPreview" class="hero-card__avatar" src="/static/avatar.svg" alt="avatar">
+            </div>
+            <div>
+              <p class="hero-card__caption">博客主人</p>
+              <h3 id="profileNamePreview" class="hero-card__title">Northwind</h3>
+              <p id="profileBioPreview" class="hero-card__bio">欢迎来到我的博客。我用它整理文章、想法和正在推进的项目。</p>
+            </div>
+          </article>
+
+          <form id="profileForm" class="card form-grid">
+            <label class="field">
+              <span>姓名</span>
+              <input id="profileName" name="name" type="text" placeholder="你的名字">
+            </label>
+            <label class="field">
+              <span>头像 URL</span>
+              <input id="profileAvatarURL" name="avatar_url" type="url" placeholder="https://example.com/avatar.png">
+            </label>
+            <label class="field field--full">
+              <span>自我介绍</span>
+              <textarea id="profileBio" name="bio" rows="6" placeholder="写一段欢迎语。"></textarea>
+            </label>
+
+            <div class="github-box field--full">
+              <div class="github-box__header">
+                <div>
+                  <h3>GitHub 数据源状态</h3>
+                  <p>仓库地址、分支和 token 统一写在后端 `config/blog.json`，前端只展示状态。</p>
+                </div>
+              </div>
+              <div class="status-list">
+                <div class="status-item">
+                  <span>GitHub 源开关</span>
+                  <strong id="githubEnabledStatus">未启用</strong>
+                </div>
+                <div class="status-item">
+                  <span>仓库配置</span>
+                  <strong id="githubReadyStatus">未配置</strong>
+                </div>
+                <div class="status-item">
+                  <span>拉取联通状态</span>
+                  <strong id="githubConnectedStatus">未连接</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions field--full">
+              <button class="button button--primary" type="submit">保存个人资料</button>
+              <p id="profileMessage" class="message" aria-live="polite"></p>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="writer">
+        <div class="panel__header">
+          <div>
+            <p class="eyebrow">Writer</p>
+            <h2>博客书写界面</h2>
+          </div>
+          <p class="panel__lead">新建的博客会写入 `docs/*.md`。如果后端已配置 GitHub，同步按钮会尝试把 Markdown 推到仓库。</p>
+        </div>
+
+        <div class="writer-layout">
+          <form id="postForm" class="card form-grid">
+            <label class="field">
+              <span>标题</span>
+              <input id="postTitle" type="text" placeholder="例如：我为什么重做这个博客">
+            </label>
+            <label class="field">
+              <span>摘要</span>
+              <input id="postSummary" type="text" placeholder="不填则自动截取正文前 120 个字符">
+            </label>
+            <label class="field">
+              <span>标签</span>
+              <input id="postTags" type="text" placeholder="Go, Blog, Notes">
+            </label>
+            <label class="field">
+              <span>发布策略</span>
+              <div class="inline-check">
+                <input id="pushToGitHub" type="checkbox">
+                <span>同时尝试推送到 GitHub</span>
+              </div>
+            </label>
+            <label class="field field--full">
+              <span>Markdown 正文</span>
+              <textarea id="postMarkdown" rows="18" placeholder="# 标题&#10;&#10;这里开始写你的文章。"></textarea>
+            </label>
+            <div class="form-actions field--full">
+              <button class="button button--primary" type="submit">保存博客</button>
+              <p id="postMessage" class="message" aria-live="polite"></p>
+            </div>
+          </form>
+
+          <article class="card preview-card">
+            <div class="preview-card__header">
+              <p class="eyebrow">Preview</p>
+              <h3>Markdown 预览</h3>
+            </div>
+            <div id="markdownPreview" class="markdown-body markdown-body--preview">
+              <p>在左侧输入 Markdown，这里会显示预览。</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="list">
+        <div class="panel__header">
+          <div>
+            <p class="eyebrow">Library</p>
+            <h2>博客列表页面</h2>
+          </div>
+          <div class="source-card">
+            <strong id="sourceBadge">本地 docs</strong>
+            <span id="sourceHint">当前从本地 Markdown 文件读取内容。</span>
+          </div>
+        </div>
+
+        <div class="library-layout">
+          <aside class="card mini-profile">
+            <img id="miniAvatar" class="mini-profile__avatar" src="/static/avatar.svg" alt="avatar">
+            <h3 id="miniName">Northwind</h3>
+            <p id="miniBio">欢迎来到我的博客。我用它整理文章、想法和正在推进的项目。</p>
+            <button id="refreshSite" class="button button--ghost" type="button">刷新博客数据</button>
+          </aside>
+
+          <div id="postList" class="post-grid"></div>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="detail">
+        <div class="panel__header">
+          <div>
+            <p class="eyebrow">Reader</p>
+            <h2>博客具体页面</h2>
+          </div>
+          <p class="panel__lead">展示文章全文、发布时间、标签和内容来源。</p>
+        </div>
+
+        <article id="postDetail" class="card article-view article-view--empty">
+          <p>从博客列表中选择一篇文章后，这里会显示全文。</p>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <template id="postCardTemplate">
+    <article class="post-card">
+      <div class="post-card__meta">
+        <span class="post-card__source"></span>
+        <span class="post-card__date"></span>
+      </div>
+      <h3 class="post-card__title"></h3>
+      <p class="post-card__summary"></p>
+      <div class="post-card__tags"></div>
+      <div class="post-card__actions">
+        <button type="button" class="button button--small button--ghost" data-action="open-detail">查看全文</button>
+      </div>
+    </article>
+  </template>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
