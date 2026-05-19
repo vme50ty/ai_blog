@@ -7,3 +7,6 @@
 coverage.out
 blog
 tmp/
+blog-front/node_modules/
+blog-front/dist/
+blog-back/blog

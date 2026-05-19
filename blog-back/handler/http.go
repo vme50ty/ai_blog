@@ -1,22 +1,24 @@
 package handler
 
 import (
-	"embed"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"log"
 	"net/http"
+	"net/url"
+	"os"
+	"path"
 	"strings"
 
 	"blog/app"
 	"blog/domain"
 )
 
-//go:embed static
-var staticFiles embed.FS
-
 type HTTPHandler struct {
-	app *app.BlogApp
+	app           *app.BlogApp
+	frontendFS    fs.FS
+	frontendFiles http.Handler
 }
 
 type updateProfileRequest struct {
@@ -37,39 +39,73 @@ type errorResponse struct {
 	Error string `json:"error"`
 }
 
-func NewRouter(blogApp *app.BlogApp) http.Handler {
-	handler := &HTTPHandler{app: blogApp}
+func NewRouter(blogApp *app.BlogApp, frontendDir string) http.Handler {
+	frontendFS := os.DirFS(frontendDir)
+	handler := &HTTPHandler{
+		app:           blogApp,
+		frontendFS:    frontendFS,
+		frontendFiles: http.FileServer(http.FS(frontendFS)),
+	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("/", handler.handleIndex)
-	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.FS(staticFiles))))
 	mux.HandleFunc("/health", handler.handleHealth)
 	mux.HandleFunc("/api/site", handler.handleSite)
 	mux.HandleFunc("/api/profile", handler.handleProfile)
 	mux.HandleFunc("/api/posts", handler.handlePosts)
 	mux.HandleFunc("/api/posts/", handler.handlePost)
+	mux.HandleFunc("/", handler.handleFrontend)
 	return requestLogger(mux)
 }
 
-func (h *HTTPHandler) handleIndex(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/" {
-		writeError(w, http.StatusNotFound, "route not found")
-		return
-	}
-	if r.Method != http.MethodGet {
+func (h *HTTPHandler) handleFrontend(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
 
-	page, err := staticFiles.ReadFile("static/index.html")
+	cleanedPath := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+	if cleanedPath == "" || !strings.Contains(path.Base(cleanedPath), ".") {
+		h.serveFrontendIndex(w, r)
+		return
+	}
+
+	if !fs.ValidPath(cleanedPath) {
+		writeError(w, http.StatusNotFound, "route not found")
+		return
+	}
+
+	file, err := h.frontendFS.Open(cleanedPath)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to load frontend")
+		writeError(w, http.StatusNotFound, "route not found")
+		return
+	}
+	defer file.Close()
+
+	info, err := file.Stat()
+	if err != nil || info.IsDir() {
+		writeError(w, http.StatusNotFound, "route not found")
+		return
+	}
+
+	cloned := r.Clone(r.Context())
+	cloned.URL = cloneURL(r.URL)
+	cloned.URL.Path = "/" + cleanedPath
+	h.frontendFiles.ServeHTTP(w, cloned)
+}
+
+func (h *HTTPHandler) serveFrontendIndex(w http.ResponseWriter, r *http.Request) {
+	page, err := fs.ReadFile(h.frontendFS, "index.html")
+	if err != nil {
+		writeError(w, http.StatusServiceUnavailable, "frontend build not found")
 		return
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
+	if r.Method == http.MethodHead {
+		return
+	}
 	if _, err := w.Write(page); err != nil {
-		log.Printf("write page error: %v", err)
+		log.Printf("write frontend entry error: %v", err)
 	}
 }
 
@@ -222,4 +258,9 @@ func requestLogger(next http.Handler) http.Handler {
 		log.Printf("%s %s", r.Method, r.URL.Path)
 		next.ServeHTTP(w, r)
 	})
+}
+
+func cloneURL(source *url.URL) *url.URL {
+	cloned := *source
+	return &cloned
 }

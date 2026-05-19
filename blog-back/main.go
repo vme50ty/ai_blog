@@ -34,7 +34,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:              serverAddress(),
-		Handler:           handler.NewRouter(blogApp),
+		Handler:           handler.NewRouter(blogApp, frontendBuildDir(baseDir)),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -49,6 +49,13 @@ func serverAddress() string {
 		return addr
 	}
 	return ":8080"
+}
+
+func frontendBuildDir(baseDir string) string {
+	if dir := os.Getenv("BLOG_FRONTEND_DIR"); dir != "" {
+		return dir
+	}
+	return filepath.Join(baseDir, "..", "blog-front", "dist")
 }
 
 func seedContent(baseDir string, profiles *dao.FileProfileRepository, configs *dao.FileBlogConfigRepository, posts *dao.FilePostRepository) error {
